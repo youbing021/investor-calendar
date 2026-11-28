@@ -109,6 +109,26 @@ def parse_today_updates(html):
         return {'date': None, 'batches': []}
 
 
+def load_events(html):
+    """优先读取外置 data/events/*.json 合并；为空时回退解析内联 EVENTS"""
+    ev_dir = os.path.join(DATADIR, 'events')
+    merged = {}
+    if os.path.isdir(ev_dir):
+        for fn in sorted(os.listdir(ev_dir)):
+            if not fn.endswith('.json'):
+                continue
+            try:
+                with open(os.path.join(ev_dir, fn), encoding='utf-8') as f:
+                    data = json.load(f)
+                for d, items in (data or {}).items():
+                    merged.setdefault(d, []).extend(items)
+            except Exception:
+                pass
+    if merged:
+        return merged
+    return parse_events(html)
+
+
 def build_updates(updates, src_index):
     """按 TODAY_UPDATES 生成更新日志 body：市场复盘置顶 + 批次按 ts 倒序；来源从 EVENTS 反查"""
     date = updates.get('date') or ''
@@ -163,9 +183,9 @@ def build_overview(events):
     for date_key in sorted(events.keys()):
         if date_key < week_start:
             continue
-        items = sorted(events[date_key], key=lambda x: (x['time'] is None, x['time'] or ''))
+        items = sorted(events[date_key], key=lambda x: (x.get('time') is None, x.get('time') or ''))
         for it in items:
-            if it['time']:
+            if it.get('time'):
                 head = f'<b>{fmt_date(date_key)} {esc(it["time"])}</b>'
             else:
                 head = f'<b>{fmt_date(date_key)}</b>'
@@ -176,7 +196,7 @@ def build_overview(events):
 
 def main():
     html = open(SRC, encoding='utf-8').read()
-    events = parse_events(html)
+    events = load_events(html)
     updates = parse_today_updates(html)
 
     src_index = {}

@@ -4,9 +4,26 @@
 用法： python3 gen_lite.py index.html lite.html [天数=7]
 数据源：index.html 中的 var EVENTS 块（desc 已外置，这里只要 time/title/cat/source）
 """
-import json, subprocess, sys, datetime, re
+import json, subprocess, sys, os, datetime, re
 
 def load_events(src):
+    # 优先读取外置 data/events/*.json 合并；为空时回退 node 解析内联 EVENTS
+    base = os.path.dirname(os.path.abspath(src))
+    ev_dir = os.path.join(base, 'data', 'events')
+    merged = {}
+    if os.path.isdir(ev_dir):
+        for fn in sorted(os.listdir(ev_dir)):
+            if not fn.endswith('.json'):
+                continue
+            try:
+                with open(os.path.join(ev_dir, fn), encoding='utf-8') as f:
+                    data = json.load(f)
+                for d, items in (data or {}).items():
+                    merged.setdefault(d, []).extend(items)
+            except Exception:
+                pass
+    if merged:
+        return merged
     h = open(src, encoding='utf-8').read()
     i = h.index('var EVENTS')
     j = h.index('{', i)

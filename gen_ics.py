@@ -33,6 +33,24 @@ def esc_param(s):
     return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace(',', '\\,') + '"'
 
 
+def load_events_json(html_path):
+    """优先读取外置 data/events/*.json 合并；返回空则回退内联解析"""
+    ev_dir = os.path.join(os.path.dirname(os.path.abspath(html_path)), 'data', 'events')
+    merged = {}
+    if os.path.isdir(ev_dir):
+        for fn in sorted(os.listdir(ev_dir)):
+            if not fn.endswith('.json'):
+                continue
+            try:
+                with open(os.path.join(ev_dir, fn), encoding='utf-8') as f:
+                    data = json.load(f)
+                for d, items in (data or {}).items():
+                    merged.setdefault(d, []).extend(items)
+            except Exception:
+                pass
+    return merged
+
+
 def extract_events(html_src):
     """从 index.html 源码中提取 var EVENTS = {...}; 并解析为 dict[date][list[ev]]"""
     m = re.search(r'var EVENTS = \{', html_src)
@@ -159,14 +177,15 @@ def build_ics(events, now_dt):
             lines.append('DTSTAMP:' + now_dt.strftime('%Y%m%dT%H%M%SZ'))
 
             title = ev['title']
-            if ev['key']:
+            if ev.get('key'):
                 title = '【重点】' + title
-            cat_label = CATS.get(ev['cat'], '市场事件')
+            cat_label = CATS.get(ev.get('cat'), '市场事件')
             summary = title + ' · ' + cat_label
 
-            if ev['time'] and ':' in ev['time']:
+            ev_time = ev.get('time')
+            if ev_time and ':' in ev_time:
                 # 定时事件：按北京时间 TZID 写入，默认时长1小时
-                hh, mm = ev['time'].split(':')[:2]
+                hh, mm = ev_time.split(':')[:2]
                 start = datetime(int(date_key[0:4]), int(date_key[5:7]), int(date_key[8:10]),
                                  int(hh), int(mm))
                 end = start + timedelta(hours=1)
@@ -181,7 +200,7 @@ def build_ics(events, now_dt):
 
             lines.append('SUMMARY:' + esc_text(summary))
             lines.append('CATEGORIES:' + esc_text(cat_label))
-            desc_ics = ev['desc']
+            desc_ics = ev.get('desc') or ''
             if ev.get('source'):
                 desc_ics = (desc_ics + '\n' if desc_ics else '') + '来源：' + ev['source']
             if desc_ics:
@@ -198,7 +217,9 @@ def main():
     html_path, out_path = sys.argv[1], sys.argv[2]
     with open(html_path, 'r', encoding='utf-8') as f:
         src = f.read()
-    events = extract_events(src)
+    events = load_events_json(html_path)
+    if not events:
+        events = extract_events(src)
     filled = merge_descs(events, html_path)
     ics = build_ics(events, datetime.utcnow())
     with open(out_path, 'w', encoding='utf-8') as f:
