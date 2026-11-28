@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gen_overview.py —— 从 index.html 自动重建两个区块：
-  1. "今日更新"区块（section.today-updates）：展示当天每日四次（6:00、12:00、16:00、22:00）定时更新时新增的事件（含 desc 解读），
-     按信息更新时间倒序排列（最新在前）；数据源为 TODAY_UPDATES（由 gen_updates.py 维护），
-     只保留当天批次，次日自动重置。
-  2. "近期重大市场事件速览"区块（section.event-overview）：只展示从本周一（含）起的事件标题。
+gen_overview.py —— 把"更新日志"与"近期速览"生成外置 JSON（首屏不内联，页面懒加载）：
+
+  data/updates.json  : { "title": "更新日志 · M/D", "body": "<置顶卡片 + 各批次 HTML>" }
+  data/overview.json : { "body": "<ul>...</ul>" }
+
+数据源：
+  - 更新日志来自 TODAY_UPDATES（由 gen_updates.py 维护），只保留当天批次，次日自动重置；
+  - 速览来自 EVENTS，只展示从本周一（含）起的事件标题。
+
+说明：
+  - 页面 index.html 里这两个区块已是占位骨架，本脚本只写 JSON，不再改写骨架 HTML；
+  - 页面加载到区块附近时再 fetch 对应 JSON 填充，个股加亮/折叠由前端装饰函数补跑。
 
 用法：
     python3 gen_overview.py [index.html] [out]
-
-说明：
-  - TODAY_UPDATES 结构：{ "date":"YYYY-MM-DD", "batches":[ {"ts":"HH:MM","items":[{"date","time","title","cat","desc"}...]} ... ] }
-  - 两区块的 h2/intro/foot 说明文字保持不动；今日更新区块不存在时自动在速览区前插入
-  - 只动这两个区块，不影响页面其他任何部分
 """
 import json
+import os
 import re
 import sys
 from datetime import datetime, timedelta
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else 'index.html'
 OUT = sys.argv[2] if len(sys.argv) > 2 else SRC
+DATADIR = os.path.join(os.path.dirname(os.path.abspath(SRC)), 'data')
 
 FIELD_RE = {
     'time': r"time:\s*(null|'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")",
@@ -39,7 +43,7 @@ def unquote(s):
 
 
 def parse_events(html):
-    """从 html 中提取 EVENTS -> { 'YYYY-MM-DD': [{time,title,cat,desc}] }"""
+    """从 html 中提取 EVENTS -> { 'YYYY-MM-DD': [{time,title,cat,desc,source}] }"""
     m = re.search(r'var EVENTS = (\{.*?\});', html, re.S)
     if not m:
         raise SystemExit('未找到 var EVENTS 数据块')
@@ -105,12 +109,13 @@ def parse_today_updates(html):
         return {'date': None, 'batches': []}
 
 
-def build_today_section(updates, src_index):
-    """按 TODAY_UPDATES 渲染"今日更新"区块：市场复盘置顶 + 批次按 ts 倒序（最新在前）；来源从 EVENTS 反查"""
+def build_updates(updates, src_index):
+    """按 TODAY_UPDATES 生成更新日志 body：市场复盘置顶 + 批次按 ts 倒序；来源从 EVENTS 反查"""
     date = updates.get('date') or ''
     batches = sorted(updates.get('batches', []), key=lambda b: b.get('ts', ''), reverse=True)
     parts = []
-    # 市场复盘置顶卡片（TODAY_UPDATES.us_review，仅当日有效：6:00 美股 / 16:00 A股）
+
+    # 市场复盘置顶卡片（TODAY_UPDATES.us_review，当日有效，跨日保留）
     ur = updates.get('us_review') or {}
     if ur.get('title'):
         label = ur.get('label') or '市场复盘'
@@ -121,6 +126,7 @@ def build_today_section(updates, src_index):
             pin.append(f'<div class="tu-desc tu-pin-desc">{esc(ur["desc"])}</div>')
         pin.append('</div>')
         parts.append('\n'.join(pin))
+
     for b in batches:
         ts = b.get('ts', '')
         items = b.get('items', [])
@@ -142,33 +148,16 @@ def build_today_section(updates, src_index):
         else:
             ul = '<p class="tu-none">本次无新增事件。</p>'
         parts.append(f'<div class="tu-batch">\n<div class="tu-ts">{esc(ts)} 更新</div>\n{ul}\n</div>')
+
     body = '\n'.join(parts)
     if not body:
         body = '<p class="tu-none">今日暂无更新记录。</p>'
-    return (
-        '<section class="today-updates" aria-label="更新日志">\n'
-        '<div class="tu-card">\n'
-        f'<h2>更新日志 · {fmt_date(date)}</h2>\n'
-        '<p class="tu-intro">每日 6:00、12:00、16:00、22:00 四次定时更新的新增市场事件及解读，按更新时间倒序展示，次日自动清空。</p>\n'
-        + body + '\n'
-        '<p class="tu-foot">更新日志 · 仅保留当天定时更新内容，次日自动切换</p>\n'
-        '</div>\n'
-        '</section>'
-    )
+    title = '更新日志 · ' + fmt_date(date) if date else '更新日志'
+    return {'title': title, 'body': body}
 
 
-def replace_section(html, cls, new_inner):
-    sec_start = html.find(f'<section class="{cls}"')
-    if sec_start == -1:
-        return html, False
-    sec_end = html.find('</section>', sec_start)
-    if sec_end == -1:
-        raise SystemExit(f'未找到 {cls} 的 section 结束标签')
-    sec_end += len('</section>')
-    return html[:sec_start] + new_inner + html[sec_end:], True
-
-
-def build_overview_list(events):
+def build_overview(events):
+    """速览：本周一（含）起的事件标题列表"""
     week_start = week_start_key()
     lis = []
     for date_key in sorted(events.keys()):
@@ -181,50 +170,36 @@ def build_overview_list(events):
             else:
                 head = f'<b>{fmt_date(date_key)}</b>'
             lis.append(f'<li>{head}{esc(it["title"])}</li>')
-    return '\n'.join(lis)
+    body = '<ul>\n' + '\n'.join(lis) + '\n</ul>'
+    return {'body': body}
 
 
 def main():
     html = open(SRC, encoding='utf-8').read()
     events = parse_events(html)
-    ws = week_start_key()
-    shown = [d for d in events if d >= ws]
-    total = sum(len(events[d]) for d in shown)
-
-    # 1) 今日更新区块（来源从 EVENTS 反查）
     updates = parse_today_updates(html)
+
     src_index = {}
     for dkey, items in events.items():
         for it in items:
             src_index[(dkey, it['title'])] = it.get('source') or ''
-    tu = build_today_section(updates, src_index)
-    html, found = replace_section(html, 'today-updates', tu)
-    if not found:
-        anchor = '<section class="event-overview"'
-        idx = html.find(anchor)
-        if idx == -1:
-            raise SystemExit('未找到 <section class="event-overview">，无法插入今日更新区块')
-        html = html[:idx] + tu + '\n\n' + html[idx:]
 
-    # 2) 速览区（只替换 ul）
-    sec_start = html.find('<section class="event-overview"')
-    if sec_start == -1:
-        raise SystemExit('未找到 <section class="event-overview">')
-    sec_end = html.find('</section>', sec_start)
-    if sec_end == -1:
-        raise SystemExit('未找到 event-overview 结束标签')
-    sec = html[sec_start:sec_end]
-    ul_start = sec.find('<ul>')
-    ul_end = sec.find('</ul>', ul_start) + len('</ul>')
-    if ul_start == -1 or ul_end == -1:
-        raise SystemExit('速览区未找到 <ul> 结构')
-    new_ul = '<ul>\n' + build_overview_list(events) + '\n</ul>'
-    new_sec = sec[:ul_start] + new_ul + sec[ul_end:]
-    html = html[:sec_start] + new_sec + html[sec_end:]
+    upd = build_updates(updates, src_index)
+    ov = build_overview(events)
 
-    open(OUT, 'w', encoding='utf-8').write(html)
+    os.makedirs(DATADIR, exist_ok=True)
+    with open(os.path.join(DATADIR, 'updates.json'), 'w', encoding='utf-8') as f:
+        json.dump(upd, f, ensure_ascii=False, separators=(',', ':'))
+    with open(os.path.join(DATADIR, 'overview.json'), 'w', encoding='utf-8') as f:
+        json.dump(ov, f, ensure_ascii=False, separators=(',', ':'))
+
+    ws = week_start_key()
+    shown = [d for d in events if d >= ws]
+    total = sum(len(events[d]) for d in shown)
     n_batch = len(updates.get('batches', []))
-    print(f'OK: 今日更新 {n_batch} 批（{updates.get("date") or "未设置"}）· 速览区 {total} 条（本周一 {ws} 起，{len(shown)} 个日期） → {OUT}')
+    print(f'OK: 更新日志 {n_batch} 批（{updates.get("date") or "未设置"}）· 速览 {total} 条（本周一 {ws} 起，{len(shown)} 个日期）')
+    print(f'    → {os.path.join(DATADIR, "updates.json")}')
+    print(f'    → {os.path.join(DATADIR, "overview.json")}')
 
 
 if __name__ == '__main__':
