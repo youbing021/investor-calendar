@@ -100,6 +100,11 @@ def main():
 
     before = parse_events(body)
     total_before = sum(len(v) for v in before.values())
+    # 事件标题已按月外置到 data/events/*.json 后，内联 EVENTS 恒为空；
+    # 此时绝不能继续走“清理不在事件库里的旧日期文件”，否则会把 data/desc 全删。
+    if total_before == 0:
+        print('内联 EVENTS 已外置为空，跳过 desc 拆分与旧日期清理（data/desc 保持不动）')
+        return
 
     payloads = {}
     for d, items in before.items():
