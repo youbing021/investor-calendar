@@ -1557,7 +1557,7 @@ setTimeout(function(){
       }, false);
     }
   }
-  window.__decorateUpdates = decorate;
+  window.__decorateFold = decorate;
   try{
     decorate();
     if(MQ.addEventListener){ MQ.addEventListener('change', decorate); }
@@ -1656,6 +1656,7 @@ if('serviceWorker' in navigator){
       if(!d){ throw new Error('empty'); }
       if(title && d.title){ title.textContent = d.title; }
       body.innerHTML = d.body || '<p class="tu-none">今日暂无更新记录。</p>';
+      if(window.__decorateFold){ window.__decorateFold(); }
       if(window.__decorateUpdates){ window.__decorateUpdates(); }
     }).catch(function(){ tuDone = false; markFail(body, '更新日志载入失败', loadUpdates); });
   }
@@ -1692,7 +1693,7 @@ if('serviceWorker' in navigator){
 
 /* ===== 后台自动更新：定时检查线上版本，发现新内容自动刷新 ===== */
 (function(){
-  var PAGE_VERSION = '202611290612';   // 部署版本号，随每次更新改变
+  var PAGE_VERSION = '202611290843';   // 部署版本号，随每次更新改变
   var CHECK_INTERVAL = 5 * 60 * 1000; // 5分钟检查一次（只拉几十字节版本文件，开销极小）
   if(location.protocol !== 'http:' && location.protocol !== 'https:'){ return; } // 本地file://跳过
 
