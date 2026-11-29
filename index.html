@@ -1297,7 +1297,7 @@ function renderWeekBody(monday){
   var grid = document.getElementById('weekGrid');
   var html = '';
   var todayISO = iso(new Date());
-  var hidePast = (state.weekOffset === 0);   // 本周首页：今天之前的日期整列隐藏；翻到历史周照常展示
+  var hidePast = isMobile() && (state.weekOffset === 0);   // 仅手机端本周首页隐藏今天之前的日期；桌面端整周展示，历史周照常
   for(var i=0;i<7;i++){
     var d = addDays(monday, i);
     var diso = iso(d);
@@ -1736,7 +1736,7 @@ if('serviceWorker' in navigator){
 
 /* ===== 后台自动更新：定时检查线上版本，发现新内容自动刷新 ===== */
 (function(){
-  var PAGE_VERSION = '202611291242';   // 部署版本号，随每次更新改变
+  var PAGE_VERSION = '202611291248';   // 部署版本号，随每次更新改变
   var CHECK_INTERVAL = 5 * 60 * 1000; // 5分钟检查一次（只拉几十字节版本文件，开销极小）
   if(location.protocol !== 'http:' && location.protocol !== 'https:'){ return; } // 本地file://跳过
 
