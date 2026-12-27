@@ -173,6 +173,24 @@
    "key": "12月金融统计数据",
    "source": "中国人民银行（按惯例中旬公布，以央行公告为准）",
    "url": ""
+  },
+  {
+   "date": "2027-01-14",
+   "time": "盘前财报",
+   "title": "1/14美股2026四季度银行财报集中开幕：摩根大通盘前发布，公开日历显示摩根士丹利、花旗、富国银行同周披露",
+   "cat": "财报",
+   "key": "美股Q4银行财报开幕",
+   "source": "摩根大通IR、公司公开投资者关系日历、公开财经日历",
+   "url": "https://www.jpmorganchase.com/ir/news/2026/jpmc-to-host-fourth-quarter-and-full-year-2026-earnings-call"
+  },
+  {
+   "date": "2027-01-14",
+   "time": "09:00",
+   "title": "1/14韩国央行金融货币委员会利率决议：观察韩元、韩国半导体出口与亚洲利率联动",
+   "cat": "宏观日程",
+   "key": "韩国央行1月利率决议",
+   "source": "韩国央行（Bank of Korea）2027年货币政策会议日程公告",
+   "url": ""
   }
  ],
  "2027-01-19": [
@@ -197,6 +215,15 @@
    "source": "纽约证券交易所（NYSE）、纳斯达克交易日历",
    "url": "https://www.nyse.com/trade/hours-calendars",
    "desc": "【1 事实】根据纽约证券交易所（NYSE）与纳斯达克2027年交易日历，2027年1月18日（周一）为马丁·路德·金纪念日（Martin Luther King, Jr. Day），美股全天休市，无盘前盘后交易。该日A股、港股正常开市交易，两地行情与美股休市安排互不影响；需注意临近周末与节假日的成交与资金安排。\n【2 题材板块】本条为海外节假日例行安排，无直接受益板块；跨市场持仓与汇率对冲需提前考虑美股休市流动性。\n【3 代表个股】节假日安排不对应具体上市公司标的。\n【4 传导路径与节奏】休市当日全球权益定价缺少美股锚点，港股与A股按本地基本面与资金面运行；节后首个交易日关注美股开盘补涨补跌与假期消息累积。\n【5 风险与反面】节假日期间海外消息面与地缘事件可能在节后集中反映；休市期间无美股盘面，不宜据预期提前调仓；本条为公开信息梳理，不构成投资建议。\n【6 跟踪验证点】1/18休市前后美股收盘与期货表现、假期期间地缘与宏观消息、节后首个交易日港股与A股开盘情绪。"
+  },
+  {
+   "date": "2027-01-18",
+   "time": "国际会议",
+   "title": "世界经济论坛2027年会1/18—22在达沃斯举行：聚焦就业与增长、AI治理、能源基础设施、气候自然与地缘经济韧性",
+   "cat": "国际会议",
+   "key": "WEF达沃斯2027",
+   "source": "世界经济论坛（WEF）",
+   "url": "https://www.weforum.org/stories/economic-growth/davos-2027-five-questions-shaping-annual-meeting"
   }
  ],
  "2027-01-22": [
@@ -239,6 +266,39 @@
    "key": "1月A50期指交割",
    "source": "新加坡交易所",
    "url": ""
+  }
+ ],
+ "2027-01-04": [
+  {
+   "date": "2027-01-04",
+   "time": "解禁日",
+   "title": "1/4大额限售解禁：中微公司（688012）、拓荆科技（688072）、裕太微（688515）、智翔金泰（688443）等上市流通，半导体设备与网络芯片面临筹码压力",
+   "cat": "解禁日",
+   "key": "1月4日限售解禁",
+   "source": "东方财富数据中心（据交易所公告汇总）",
+   "url": "https://data.eastmoney.com/dxf/detail.html?mkt=sha"
+  }
+ ],
+ "2027-01-10": [
+  {
+   "date": "2027-01-10",
+   "time": "行业会议",
+   "title": "SEMI ISS 2027半导体产业战略研讨会1/10—13在美国半月湾举行：AI需求、存储、设备材料、先进封装与CPO成焦点",
+   "cat": "行业会议",
+   "key": "SEMI ISS 2027",
+   "source": "SEMI（国际半导体产业协会）",
+   "url": "https://www.semi.org/en/semi-press-release/semi-industry-strategy-symposium-2027-to-explore-opportunities-for-the-next-era-of-semiconductor-industry-growth"
+  }
+ ],
+ "2027-01-21": [
+  {
+   "date": "2027-01-21",
+   "time": "盘后财报",
+   "title": "奈飞（NFLX）1/21盘后发布2026四季度财报：会员、广告与内容支出指引成流媒体焦点",
+   "cat": "财报",
+   "key": "奈飞Q4财报",
+   "source": "Netflix投资者关系、Nasdaq公告",
+   "url": "https://www.nasdaq.com/press-release/netflix-announce-fourth-quarter-2026-financial-results-2026-12-14"
   }
  ]
 }
