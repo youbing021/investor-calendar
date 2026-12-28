@@ -50,6 +50,7 @@ LABEL_MAP = {
     '个股': '相关主体',
     '标的': '相关主体',
     '利好': '有利于',
+    '跟涨': '获得关注',
     '翻倍': '增长一倍',
 }
 
@@ -61,6 +62,9 @@ ANNOUNCE_VERB = (
 )
 ANNOUNCE_SUFFIX = '股份|集团|科技|电子|光电|电气|通信|新材|智能|药业|医药|重工|化学|环境|材料|能源'
 ANNOUNCE_RE = re.compile(r'[一-龥A-Za-z]{2,8}(?:' + ANNOUNCE_SUFFIX + r')(?:' + ANNOUNCE_VERB + r')')
+ANNOUNCE_CATS = {
+    '订单中标', '增持回购', '并购重组', '退市风险', '监管处罚', '资本运作', 'IPO', '解禁',
+}
 
 # 六段标记 → 公众号友好小标题；【3 代表个股】整段丢弃
 KEEP_HEAD = {
@@ -160,17 +164,26 @@ def fmt_date(d):
         return d
 
 
-def clean_title(title):
-    """标题层：去括号代码 + 指向性/风险词中性化；公司名归入公告类告警由人工处理。"""
+def clean_title(title, stocks=None):
+    """标题层：去括号代码、个股名 + 指向性/风险词中性化；公司名归入公告类告警由人工处理。"""
     title = SEG_CODE_RE.sub('', title)
+    if stocks:
+        for name in sorted(stocks, key=len, reverse=True):
+            if name and name in title:
+                title = title.replace(name, '')
     for a, b in LABEL_MAP.items():
         title = title.replace(a, b)
+    title = re.sub(r'[（(]\s*公司官方\s*[)）]', '（公司官方）', title)
     title = re.sub(r'[，、；：]\s*[，、；：]+', '，', title)
     return title.strip(' ，、；：')
 
 
-def is_announcement(title, stocks):
+def is_announcement(title, stocks, cat=None):
     """个股公告/财报/重组类标题：公域不建议点名搬运，需整段改写或剔除。"""
+    if cat in ANNOUNCE_CATS:
+        return True
+    if cat == '行业会议':
+        return bool(re.match(r'\s*\*?ST', title))
     if re.match(r'\s*\*?ST', title):
         return True
     if any(name and name in title for name in stocks):
@@ -212,7 +225,7 @@ def build_article(events, desc, stocks, start, end, drop_announce=False):
                     announce.append(t)
                     if drop_announce:
                         continue
-                lines.append(f'### {fmt_date(d)} {ev.get("time") or "全天"} {clean_title(t)}')
+                lines.append(f'### {fmt_date(d)} {ev.get("time") or "全天"} {clean_title(t, stocks)}')
                 if ev.get('source'):
                     lines.append(f'来源：{ev["source"]}')
                 lines.append('')
@@ -227,7 +240,7 @@ def build_article(events, desc, stocks, start, end, drop_announce=False):
                 announce.append(t)
 
             if not (ann and drop_announce):
-                lines.append(f'### {fmt_date(d)} {ev.get("time") or "全天"} {clean_title(t)}')
+                lines.append(f'### {fmt_date(d)} {ev.get("time") or "全天"} {clean_title(t, stocks)}')
                 if ev.get('source'):
                     lines.append(f'来源：{ev["source"]}')
                 lines.append('')

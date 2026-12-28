@@ -20,6 +20,7 @@ gen_mp_drafts.py —— 17:00 轮生成两份「公众号可发布口径」脱�
 输出目录：/home/user/OPC公众号稿/<YYYY-MM-DD>/明日观察.md、讯息速递.md
 """
 import os
+import re
 import sys
 from datetime import date, timedelta
 
@@ -48,13 +49,16 @@ def clean_article(events, desc, stocks, day, column):
         body = desc.get(t, '').strip()
 
         # 公告/财报/重组/解禁/ST 类：公域不点名，直接剔除
-        if S.is_announcement(t, stocks):
+        if S.is_announcement(t, stocks, ev.get('cat')):
             continue
 
+        clean_t = S.clean_title(t, stocks)
+        clean_source = S.clean_text(ev.get('source') or '', stocks) or '公开信息'
+        clean_source = re.sub(r'[（(]\s*公司官方\s*[)）]', '公司官方', clean_source)
         if not body:
-            lines.append(f'### {S.fmt_date(day)} {ev.get("time") or "全天"} {S.clean_title(t)}')
+            lines.append(f'### {S.fmt_date(day)} {ev.get("time") or "全天"} {clean_t}')
             if ev.get('source'):
-                lines.append(f'来源：{ev["source"]}')
+                lines.append(f'来源：{clean_source}')
             lines.append('')
             kept += 1
             continue
@@ -63,10 +67,12 @@ def clean_article(events, desc, stocks, day, column):
         if not sections:
             continue
 
-        clean_t = S.clean_title(t)
+        clean_t = S.clean_title(t, stocks)
+        clean_source = S.clean_text(ev.get('source') or '', stocks) or '公开信息'
+        clean_source = re.sub(r'[（(]\s*公司官方\s*[)）]', '公司官方', clean_source)
         lines.append(f'### {S.fmt_date(day)} {ev.get("time") or "全天"} {clean_t}')
         if ev.get('source'):
-            lines.append(f'来源：{ev["source"]}')
+            lines.append(f'来源：{clean_source}')
         lines.append('')
         for head, text in sections:
             lines.append(f'**{head}**：{text}' if head else text)
